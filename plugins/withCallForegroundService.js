@@ -44,20 +44,29 @@ function withCallForegroundService(config) {
         'mediaProjection|microphone|camera|phoneCall|dataSync';
     }
 
-    // Add default notification channel meta-data for FCM
+    // Add default notification channel meta-data for FCM (with tools:replace to avoid merger conflicts)
     app['meta-data'] = app['meta-data'] || [];
-    const addMeta = (name, value) => {
+    const upsertMeta = (name, value, replaceAttr) => {
       const exists = app['meta-data'].find((m) => m.$?.['android:name'] === name);
       if (!exists) {
-        app['meta-data'].push({
-          $: { 'android:name': name, 'android:value': value },
-        });
+        const attrs = { 'android:name': name, 'android:value': value };
+        if (replaceAttr) attrs['tools:replace'] = replaceAttr;
+        app['meta-data'].push({ $: attrs });
+      } else if (replaceAttr) {
+        exists.$['tools:replace'] = replaceAttr;
       }
     };
-    addMeta(
+    upsertMeta(
       'com.google.firebase.messaging.default_notification_channel_id',
-      'hr_messages'
+      'hr_messages',
+      'android:value'
     );
+    const colorMeta = app['meta-data'].find(
+      (m) => m.$?.['android:name'] === 'com.google.firebase.messaging.default_notification_color'
+    );
+    if (colorMeta) {
+      colorMeta.$['tools:replace'] = 'android:resource';
+    }
 
     return cfg;
   });

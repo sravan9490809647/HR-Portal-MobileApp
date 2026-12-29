@@ -9,6 +9,8 @@ web-build/
 expo-env.d.ts
 
 # Native build artifacts & local configs
+*.apk
+*.aab
 android/.gradle/
 android/build/
 android/app/build/
