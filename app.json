@@ -1,0 +1,87 @@
+{
+  "expo": {
+    "name": "Collabgenics HR",
+    "slug": "hr-portal-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": false,
+    "scheme": "collabgenicshr",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#060913"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.collabgenics.hrportal",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Collabgenics HR uses your camera for team video calls and capturing expense receipts.",
+        "NSMicrophoneUsageDescription": "Collabgenics HR uses your microphone for team audio and video calls.",
+        "NSLocationWhenInUseUsageDescription": "Collabgenics HR uses your location to verify office geofence during attendance check-in.",
+        "NSPhotoLibraryUsageDescription": "Collabgenics HR needs photo access to share images in Team Chat and upload documents.",
+        "UIBackgroundModes": ["audio", "voip", "remote-notification", "fetch"],
+        "LSApplicationQueriesSchemes": ["tel", "mailto"]
+      }
+    },
+    "android": {
+      "package": "com.collabgenics.hrportal",
+      "adaptiveIcon": {
+        "backgroundColor": "#060913"
+      },
+      "permissions": [
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.ACCESS_WIFI_STATE",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.WAKE_LOCK",
+        "android.permission.VIBRATE",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.USE_FULL_SCREEN_INTENT",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
+        "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+        "android.permission.FOREGROUND_SERVICE_CAMERA",
+        "android.permission.FOREGROUND_SERVICE_PHONE_CALL",
+        "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "color": "#6366F1",
+          "defaultChannel": "hr_messages",
+          "sounds": []
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Collabgenics HR to verify your office geofence on attendance check-in."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Collabgenics HR to share photos in Team Chat and upload receipts.",
+          "cameraPermission": "Allow Collabgenics HR to capture photos for Team Chat and expense receipts."
+        }
+      ],
+      "./plugins/withCallForegroundService"
+    ],
+    "extra": {
+      "apiBaseUrl": "http://localhost:5005"
+    }
+  }
+}
