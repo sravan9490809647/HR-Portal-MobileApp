@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../context/ThemeContext';
 import { hrApi } from '../services/api';
 import { Attendance } from '../types/models';
@@ -60,52 +61,85 @@ export const AttendanceScreen: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [loadData])
+  );
 
   const getCoords = async () => {
-    try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') return { latitude: 0, longitude: 0, text: 'Location skipped' };
-      const loc = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-      return {
-        latitude: loc.coords.latitude,
-        longitude: loc.coords.longitude,
-        text: `${loc.coords.latitude.toFixed(4)}, ${loc.coords.longitude.toFixed(4)}`,
-      };
-    } catch {
-      return { latitude: 0, longitude: 0, text: 'Mobile App' };
-    }
+    const fallback = {
+      latitude: 0,
+      longitude: 0,
+      text: workMode === 'WFH' ? 'Work From Home' : workMode === 'OnDuty' ? 'On Duty' : 'Mobile App',
+    };
+
+    const fetchLocation = async () => {
+      try {
+        const servicesEnabled = await Location.hasServicesEnabledAsync().catch(() => false);
+        if (!servicesEnabled) return fallback;
+
+        const { status } = await Location.getForegroundPermissionsAsync();
+        if (status !== 'granted') return fallback;
+
+        const lastKnown = await Location.getLastKnownPositionAsync().catch(() => null);
+        if (lastKnown) {
+          return {
+            latitude: lastKnown.coords.latitude,
+            longitude: lastKnown.coords.longitude,
+            text: `${lastKnown.coords.latitude.toFixed(4)}, ${lastKnown.coords.longitude.toFixed(4)}`,
+          };
+        }
+
+        const loc = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Low,
+        }).catch(() => null);
+        if (!loc) return fallback;
+        return {
+          latitude: loc.coords.latitude,
+          longitude: loc.coords.longitude,
+          text: `${loc.coords.latitude.toFixed(4)}, ${loc.coords.longitude.toFixed(4)}`,
+        };
+      } catch {
+        return fallback;
+      }
+    };
+
+    // Hard outer 2.5s cap: Punch In / Punch Out can NEVER get stuck on "Please wait..."!
+    const hardTimeout = new Promise<typeof fallback>((resolve) =>
+      setTimeout(() => resolve(fallback), 2500)
+    );
+    return Promise.race([fetchLocation(), hardTimeout]);
   };
 
   const handleCheckInOut = async () => {
+    if (busy) return;
     setBusy(true);
     try {
       const coords = await getCoords();
       const isCheckedIn = !!todayAtt?.checkInTime && !todayAtt?.checkOutTime;
       if (isCheckedIn) {
-        await hrApi.checkOut({
+        const res = await hrApi.checkOut({
           latitude: coords.latitude,
           longitude: coords.longitude,
         });
+        if (res?.record) setTodayAtt(res.record);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        Alert.alert('Checked Out', 'Have a great rest of your day!');
+        Alert.alert('Punched Out', res?.message || 'Have a great rest of your day!');
       } else {
-        await hrApi.checkIn({
+        const res = await hrApi.checkIn({
           latitude: coords.latitude,
           longitude: coords.longitude,
           workMode,
           locationText: coords.text,
         });
+        if (res?.record) setTodayAtt(res.record);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        Alert.alert('Checked In', `You are checked in (${workMode}).`);
+        Alert.alert('Punched In', res?.message || `You are punched in (${workMode}).`);
       }
       await loadData();
     } catch (err: any) {
-      Alert.alert('Attendance Error', err?.message || 'Action failed.');
+      Alert.alert('Attendance Error', err?.message || 'Action failed. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -197,18 +231,16 @@ export const AttendanceScreen: React.FC = () => {
             </View>
           )}
 
-          {/* Big Pulse Check-In Button */}
+          {/* Big Pulse Check-In / Check-Out Button */}
           <TouchableOpacity
             activeOpacity={0.85}
-            disabled={busy || isCheckedOut}
+            disabled={busy}
             onPress={handleCheckInOut}
             style={{ marginVertical: 20 }}
           >
             <LinearGradient
               colors={
-                isCheckedOut
-                  ? ['#475569', '#334155']
-                  : isCheckedIn
+                isCheckedIn
                   ? theme.gradients.rose
                   : theme.gradients.emerald
               }
@@ -216,9 +248,7 @@ export const AttendanceScreen: React.FC = () => {
             >
               <Ionicons
                 name={
-                  isCheckedOut
-                    ? 'checkmark-done'
-                    : isCheckedIn
+                  isCheckedIn
                     ? 'log-out-outline'
                     : 'finger-print'
                 }
@@ -228,11 +258,9 @@ export const AttendanceScreen: React.FC = () => {
               <Text style={styles.punchText}>
                 {busy
                   ? 'Please wait...'
-                  : isCheckedOut
-                  ? 'Shift Done'
                   : isCheckedIn
-                  ? 'CHECK OUT'
-                  : 'CHECK IN'}
+                  ? 'PUNCH OUT'
+                  : 'PUNCH IN'}
               </Text>
             </LinearGradient>
           </TouchableOpacity>

@@ -69,11 +69,18 @@ async function request<T>(
   }
 
   try {
-    const res = await fetch(url, {
+    const fetchPromise = fetch(url, {
       ...options,
       headers,
       signal: controller.signal,
     });
+    const timeoutPromise = new Promise<never>((_, reject) =>
+      setTimeout(
+        () => reject(new ApiError('Request timed out. Check backend connection.', 408)),
+        environment.requestTimeoutMs
+      )
+    );
+    const res = await Promise.race([fetchPromise, timeoutPromise]);
 
     if (res.status === 401 && onUnauthorized && !path.includes('/api/auth/login')) {
       onUnauthorized();

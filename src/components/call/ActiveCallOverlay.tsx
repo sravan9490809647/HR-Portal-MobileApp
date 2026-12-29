@@ -19,6 +19,18 @@ import { radius } from '../../theme/theme';
 
 const CALL_REACTIONS = ['👍', '❤️', '👏', '😂', '🎉', '🔥'];
 
+const getSafeStreamUrl = (stream: any): string | null => {
+  try {
+    if (stream && typeof stream.toURL === 'function') {
+      const url = stream.toURL();
+      return typeof url === 'string' && url.length > 0 ? url : null;
+    }
+  } catch {
+    // ignore invalid stream
+  }
+  return null;
+};
+
 export const ActiveCallOverlay: React.FC = () => {
   const { user } = useAuth();
   const {
@@ -172,13 +184,16 @@ export const ActiveCallOverlay: React.FC = () => {
         ) : null}
 
         {/* Screen Share Stage (if anyone is sharing) */}
-        {activePresenter && (
+        {activePresenter && (() => {
+          const screenUrl = getSafeStreamUrl(activePresenter.stream);
+          return (
           <View style={styles.screenStage}>
-            {RTCView && activePresenter.stream ? (
+            {RTCView && screenUrl ? (
               <RTCView
-                streamURL={activePresenter.stream.toURL()}
+                streamURL={screenUrl}
                 style={styles.screenVideo}
                 objectFit="contain"
+                zOrder={0}
               />
             ) : (
               <View style={styles.screenFallback}>
@@ -233,7 +248,8 @@ export const ActiveCallOverlay: React.FC = () => {
               </ScrollView>
             )}
           </View>
-        )}
+          );
+        })()}
 
         {/* Participant Grid */}
         <ScrollView
@@ -245,8 +261,9 @@ export const ActiveCallOverlay: React.FC = () => {
           {currentCall.participants.map((p) => {
             const isMe = p.userId === user?.userId;
             const stream = isMe ? localCameraStream : remoteCameraStreams[p.userId];
+            const streamUrl = getSafeStreamUrl(stream);
             const showVideo =
-              RTCView && stream && (isMe ? videoEnabled : p.videoEnabled);
+              RTCView && streamUrl && (isMe ? videoEnabled : p.videoEnabled);
 
             return (
               <View
@@ -260,10 +277,11 @@ export const ActiveCallOverlay: React.FC = () => {
               >
                 {showVideo ? (
                   <RTCView
-                    streamURL={stream.toURL()}
+                    streamURL={streamUrl}
                     style={styles.tileVideo}
                     objectFit="cover"
                     mirror={isMe}
+                    zOrder={isMe ? 1 : 0}
                   />
                 ) : (
                   <View style={styles.tileFallback}>

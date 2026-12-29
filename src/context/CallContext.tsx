@@ -24,6 +24,7 @@ import {
   stopActiveCallForegroundService,
   stopPhoneRingtone,
 } from '../services/notificationService';
+import { ensureCallPermissions } from '../services/permissionsService';
 import { useAuth } from './AuthContext';
 
 // Safe lazy-loading of react-native-webrtc so TS/Expo Go don't crash if unlinked
@@ -240,12 +241,21 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const acquireLocalMedia = async (wantVideo: boolean): Promise<boolean> => {
+    // Always request Android runtime Camera + Microphone permissions BEFORE getUserMedia!
+    const perms = await ensureCallPermissions(wantVideo);
+    if (!perms.audio) {
+      setCallError('Microphone permission is required for calls. Please allow Mic access in App Settings.');
+      return false;
+    }
+
+    const canVideo = wantVideo && perms.video;
+
     if (!isWebRtcNativeAvailable()) {
       setCallError(
-        'Native WebRTC requires a Development Build (npx expo run:android / ios). Signaling & call UI remain active.'
+        'Native WebRTC is unavailable in this build. Signaling & call UI remain active.'
       );
       setAudioEnabled(true);
-      setVideoEnabled(wantVideo);
+      setVideoEnabled(canVideo);
       setHandRaised(false);
       return true;
     }
@@ -253,18 +263,18 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const stream = await webrtc.mediaDevices.getUserMedia({
         audio: true,
-        video: wantVideo
+        video: canVideo
           ? {
-              width: { ideal: 640 },
-              height: { ideal: 480 },
-              frameRate: { ideal: 24 },
+              width: 640,
+              height: 480,
+              frameRate: 24,
               facingMode: 'user',
             }
           : false,
       });
       setLocalCameraStream(stream);
       setAudioEnabled(true);
-      setVideoEnabled(wantVideo);
+      setVideoEnabled(canVideo);
       setHandRaised(false);
       return true;
     } catch {
@@ -279,7 +289,7 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setCallError('Camera unavailable — joined with audio only.');
         return true;
       } catch {
-        setCallError('Microphone permission denied. Please allow mic access in device settings.');
+        setCallError('Could not access microphone. Please check device permissions.');
         return false;
       }
     }
@@ -592,19 +602,25 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     try {
-      // Android 14+ requires foreground service type mediaProjection BEFORE getDisplayMedia!
-      if (Platform.OS === 'android') {
-        await startActiveCallForegroundService({
-          title: `Sharing Screen • ${call.conversationName}`,
-          body: 'Your screen is being shared with the team',
-          screenSharing: true,
-        });
-      }
-
+      // `react-native-webrtc` manages MediaProjectionService natively on Android 14+.
+      // We just request getDisplayMedia() directly and update our non-FGS ongoing banner.
       const displayStream = await webrtc.mediaDevices.getDisplayMedia({
         video: true,
         audio: false,
       });
+
+      if (!displayStream) {
+        setCallError('Screen sharing was cancelled.');
+        return;
+      }
+
+      if (Platform.OS === 'android') {
+        startActiveCallForegroundService({
+          title: `Sharing Screen • ${call.conversationName}`,
+          body: 'Your screen is being shared with the team',
+          screenSharing: true,
+        }).catch(() => {});
+      }
 
       setLocalScreenStream(displayStream);
       setScreenSharing(true);

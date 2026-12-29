@@ -1,9 +1,10 @@
-import { Platform, Vibration } from 'react-native';
+import { Platform, Vibration, PermissionsAndroid } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import * as Haptics from 'expo-haptics';
+import { Audio } from 'expo-av';
 import { chatApi } from './api';
 
-// Optional native modules (loaded safely so app never crashes in Expo Go / simulators)
+// Optional native Notifee module
 let notifee: any = null;
 let AndroidImportance: any = null;
 let AndroidCategory: any = null;
@@ -20,17 +21,22 @@ try {
   // Notifee unavailable in Expo Go
 }
 
-let messaging: any = null;
-try {
-  messaging = require('@react-native-firebase/messaging').default;
-} catch {
-  // Firebase Messaging unavailable in Expo Go
+function getFirebaseMessagingIfReady(): any | null {
+  try {
+    const fbApp = require('@react-native-firebase/app');
+    const apps = fbApp?.getApps ? fbApp.getApps() : fbApp?.default?.apps || [];
+    if (!Array.isArray(apps) || apps.length === 0) return null;
+    return require('@react-native-firebase/messaging').default;
+  } catch {
+    return null;
+  }
 }
 
+// Bumped channel IDs so Android picks up the new custom ringtone & message ping sounds
 export const CHANNELS = {
-  MESSAGES: 'hr_messages',
-  INCOMING_CALLS: 'hr_incoming_calls',
-  ACTIVE_CALL: 'hr_active_call',
+  MESSAGES: 'hr_messages_v2',
+  INCOMING_CALLS: 'hr_incoming_calls_v2',
+  ACTIVE_CALL: 'hr_active_call_v2',
 } as const;
 
 const ACTIVE_CALL_NOTIF_ID = 'active_call_foreground_service';
@@ -38,6 +44,8 @@ const INCOMING_CALL_NOTIF_ID = 'incoming_call_ringing';
 
 let initialized = false;
 let ringPulseTimer: ReturnType<typeof setInterval> | null = null;
+let ringSound: Audio.Sound | null = null;
+let pingSound: Audio.Sound | null = null;
 let isRinging = false;
 
 Notifications.setNotificationHandler({
@@ -77,9 +85,9 @@ export async function initializeNotifications(): Promise<void> {
           name: 'Team Chat Messages',
           description: 'Notifications for new direct and group messages',
           importance: AndroidImportance.HIGH,
-          sound: 'default',
+          sound: 'message_ping',
           vibration: true,
-          vibrationPattern: [0, 250, 150, 250],
+          vibrationPattern: [200, 150, 200],
           lights: true,
           lightColor: '#6366F1',
           visibility: AndroidVisibility.PRIVATE,
@@ -90,9 +98,9 @@ export async function initializeNotifications(): Promise<void> {
           name: 'Incoming Calls',
           description: 'Full-screen ringing alerts for direct and group calls',
           importance: AndroidImportance.HIGH,
-          sound: 'default',
+          sound: 'ringtone',
           vibration: true,
-          vibrationPattern: [0, 1000, 500, 1000, 500, 1000],
+          vibrationPattern: [0, 900, 500, 900, 500],
           bypassDnd: true,
           lights: true,
           lightColor: '#10B981',
@@ -104,7 +112,6 @@ export async function initializeNotifications(): Promise<void> {
           name: 'Ongoing Call & Screen Share',
           description: 'Keeps audio, video, and screen sharing active in background',
           importance: AndroidImportance.LOW,
-          sound: undefined,
           vibration: false,
         });
       }
@@ -123,7 +130,7 @@ export async function initializeNotifications(): Promise<void> {
       await Notifications.setNotificationChannelAsync(CHANNELS.INCOMING_CALLS, {
         name: 'Incoming Calls',
         importance: Notifications.AndroidImportance.MAX,
-        vibrationPattern: [0, 1000, 500, 1000, 500, 1000],
+        vibrationPattern: [0, 900, 500, 900, 500],
         lightColor: '#10B981',
         sound: 'default',
         bypassDnd: true,
@@ -136,6 +143,7 @@ export async function initializeNotifications(): Promise<void> {
 
 export async function registerPushTokenIfAvailable(): Promise<string | null> {
   try {
+    const messaging = getFirebaseMessagingIfReady();
     if (messaging) {
       await messaging().requestPermission();
       const token = await messaging().getToken();
@@ -173,6 +181,9 @@ export async function displayChatMessageNotification(params: {
       ? `${params.senderName} • ${params.conversationName}`
       : params.senderName;
 
+  // Always play crisp message chime
+  playMessagePing().catch(() => {});
+
   if (notifee) {
     try {
       await notifee.displayNotification({
@@ -191,8 +202,8 @@ export async function displayChatMessageNotification(params: {
           pressAction: { id: 'open_chat', launchActivity: 'default' },
           actions: [{ title: 'Mark Read', pressAction: { id: 'mark_read' } }],
           color: '#6366F1',
-          smallIcon: 'ic_launcher',
-          sound: 'default',
+          smallIcon: 'ic_stat_notification',
+          sound: 'message_ping',
           timestamp: Date.now(),
           showTimestamp: true,
         },
@@ -203,7 +214,7 @@ export async function displayChatMessageNotification(params: {
       });
       return;
     } catch {
-      // Fallback below
+      // Fall through to expo-notifications
     }
   }
 
@@ -264,9 +275,9 @@ export async function displayIncomingCallNotification(params: {
           autoCancel: false,
           loopSound: true,
           color: '#10B981',
-          smallIcon: 'ic_launcher',
-          sound: 'default',
-          vibrationPattern: [0, 1000, 500, 1000, 500, 1000],
+          smallIcon: 'ic_stat_notification',
+          sound: 'ringtone',
+          vibrationPattern: [0, 900, 500, 900, 500],
           fullScreenAction: {
             id: 'default',
             launchActivity: 'default',
@@ -338,18 +349,46 @@ export async function cancelIncomingCallNotification(): Promise<void> {
 }
 
 /**
- * Starts phone ringing cadence (looping vibration + haptic ring bursts)
- * for both in-app and background incoming calls.
+ * Starts REAL audible phone ringtone (looping WAV via expo-av) +
+ * repeating vibration + haptic bursts for both in-app and background calls.
  */
-export function startPhoneRingtone(): void {
+export async function startPhoneRingtone(): Promise<void> {
   if (isRinging) return;
   isRinging = true;
 
-  const pattern = Platform.OS === 'android' ? [0, 900, 500, 900, 1200] : [0, 800, 800];
+  // Vibration cadence
+  const pattern = Platform.OS === 'android' ? [0, 900, 500, 900, 1000] : [0, 800, 800];
   try {
     Vibration.vibrate(pattern, true);
   } catch {
     // ignore
+  }
+
+  // Real looping audio ringtone
+  try {
+    await Audio.setAudioModeAsync({
+      allowsRecordingIOS: false,
+      playsInSilentModeIOS: true,
+      staysActiveInBackground: true,
+      shouldDuckAndroid: false,
+      playThroughEarpieceAndroid: false,
+    });
+    if (ringSound) {
+      await ringSound.unloadAsync().catch(() => {});
+      ringSound = null;
+    }
+    const { sound } = await Audio.Sound.createAsync(
+      require('../../assets/ringtone.wav'),
+      { shouldPlay: true, isLooping: true, volume: 1.0 }
+    );
+    ringSound = sound;
+    if (!isRinging) {
+      await sound.stopAsync().catch(() => {});
+      await sound.unloadAsync().catch(() => {});
+      ringSound = null;
+    }
+  } catch {
+    // Vibration/notification still rings even if audio focus fails
   }
 
   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -365,6 +404,13 @@ export function stopPhoneRingtone(): void {
     clearInterval(ringPulseTimer);
     ringPulseTimer = null;
   }
+  if (ringSound) {
+    const s = ringSound;
+    ringSound = null;
+    s.stopAsync()
+      .then(() => s.unloadAsync())
+      .catch(() => {});
+  }
   try {
     Vibration.cancel();
   } catch {
@@ -373,6 +419,13 @@ export function stopPhoneRingtone(): void {
   cancelIncomingCallNotification().catch(() => {});
 }
 
+/**
+ * Displays an ongoing call / screen-share notification safely.
+ * NOTE: We intentionally do NOT use `asForegroundService: true` with MEDIA_PROJECTION
+ * because `react-native-webrtc` already manages its own `MediaProjectionService`
+ * on Android 14+. Starting a second mediaProjection FGS via Notifee throws a fatal
+ * SecurityException crash on screen share!
+ */
 export async function startActiveCallForegroundService(params: {
   title: string;
   body: string;
@@ -380,33 +433,27 @@ export async function startActiveCallForegroundService(params: {
 }): Promise<void> {
   if (!notifee || Platform.OS !== 'android') return;
   try {
-    const types = [AndroidForegroundServiceType.FOREGROUND_SERVICE_TYPE_MICROPHONE];
-    if (params.screenSharing && AndroidForegroundServiceType.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION) {
-      types.push(AndroidForegroundServiceType.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
-    }
     await notifee.displayNotification({
       id: ACTIVE_CALL_NOTIF_ID,
       title: params.title,
       body: params.body,
       android: {
         channelId: CHANNELS.ACTIVE_CALL,
-        asForegroundService: true,
         ongoing: true,
-        color: '#6366F1',
-        smallIcon: 'ic_launcher',
-        foregroundServiceTypes: types,
+        autoCancel: false,
+        color: params.screenSharing ? '#6366F1' : '#10B981',
+        smallIcon: 'ic_stat_notification',
         pressAction: { id: 'default', launchActivity: 'default' },
       },
     });
   } catch {
-    // ignore
+    // Never crash the call if OEM blocks notifications
   }
 }
 
 export async function stopActiveCallForegroundService(): Promise<void> {
   if (!notifee || Platform.OS !== 'android') return;
   try {
-    await notifee.stopForegroundService();
     await notifee.cancelNotification(ACTIVE_CALL_NOTIF_ID);
   } catch {
     // ignore
@@ -416,6 +463,19 @@ export async function stopActiveCallForegroundService(): Promise<void> {
 export async function playMessagePing(): Promise<void> {
   try {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  } catch {
+    // ignore
+  }
+  try {
+    if (pingSound) {
+      await pingSound.replayAsync();
+      return;
+    }
+    const { sound } = await Audio.Sound.createAsync(
+      require('../../assets/message_ping.wav'),
+      { shouldPlay: true, isLooping: false, volume: 0.9 }
+    );
+    pingSound = sound;
   } catch {
     // ignore
   }

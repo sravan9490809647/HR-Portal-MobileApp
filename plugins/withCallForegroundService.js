@@ -77,8 +77,8 @@ function withCallForegroundService(config) {
       !cfg.modResults.contents.includes('setShowWhenLocked')
     ) {
       cfg.modResults.contents = cfg.modResults.contents.replace(
-        'super.onCreate(savedInstanceState)',
-        `super.onCreate(savedInstanceState)
+        /super\.onCreate\((savedInstanceState|null)\)/,
+        `super.onCreate($1)
     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O_MR1) {
       setShowWhenLocked(true)
       setTurnScreenOn(true)
