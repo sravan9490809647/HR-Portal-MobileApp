@@ -153,19 +153,33 @@ export async function initializeNotifications(): Promise<void> {
   }
 }
 
+let tokenRefreshUnsub: (() => void) | null = null;
+
 export async function registerPushTokenIfAvailable(): Promise<string | null> {
   try {
     const messaging = getFirebaseMessagingIfReady();
     if (messaging) {
-      await messaging().requestPermission();
+      await messaging().requestPermission().catch(() => {});
+      if (messaging().registerDeviceForRemoteMessages) {
+        await messaging().registerDeviceForRemoteMessages().catch(() => {});
+      }
       const token = await messaging().getToken();
       if (token) {
         await chatApi.registerPushToken(
           token,
           Platform.OS === 'ios' ? 'ios' : 'android'
         );
-        return token;
       }
+      if (!tokenRefreshUnsub) {
+        tokenRefreshUnsub = messaging().onTokenRefresh((newToken: string) => {
+          if (newToken) {
+            chatApi
+              .registerPushToken(newToken, Platform.OS === 'ios' ? 'ios' : 'android')
+              .catch(() => {});
+          }
+        });
+      }
+      return token || null;
     }
     const expoToken = await Notifications.getExpoPushTokenAsync().catch(() => null);
     if (expoToken?.data) {

@@ -20,6 +20,7 @@ import {
   displayChatMessageNotification,
   initializeNotifications,
   playMessagePing,
+  registerPushTokenIfAvailable,
   startBackgroundSyncService,
   stopBackgroundSyncService,
 } from '../services/notificationService';
@@ -205,7 +206,9 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     initializeNotifications().catch(() => {});
-    // Keep SignalR alive in background so phone rings & chat notifications fire even when minimized!
+    // Always re-register FCM token on session start/app open so backend stays current
+    registerPushTokenIfAvailable().catch(() => {});
+    // Keep SignalR alive in background when possible
     startBackgroundSyncService().catch(() => {});
     chatSocket.connect();
     refreshConversations();
