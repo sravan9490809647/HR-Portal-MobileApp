@@ -23,10 +23,8 @@ try {
 
 function getFirebaseMessagingIfReady(): any | null {
   try {
-    const fbApp = require('@react-native-firebase/app');
-    const apps = fbApp?.getApps ? fbApp.getApps() : fbApp?.default?.apps || [];
-    if (!Array.isArray(apps) || apps.length === 0) return null;
-    return require('@react-native-firebase/messaging').default;
+    const messaging = require('@react-native-firebase/messaging').default;
+    return typeof messaging === 'function' ? messaging : null;
   } catch {
     return null;
   }

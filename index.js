@@ -52,23 +52,22 @@ try {
   // @notifee/react-native not linked
 }
 
-// Guard Firebase Messaging strictly: calling messaging() without google-services.json
-// throws an uncaught native IllegalStateException and crashes the app on startup!
+// Always register Firebase background message handler when native module is linked.
+// (google-services.json is bundled in android/app/google-services.json).
 try {
-  const fbApp = require('@react-native-firebase/app');
-  const apps = fbApp?.getApps ? fbApp.getApps() : (fbApp?.default?.apps || []);
-  if (Array.isArray(apps) && apps.length > 0) {
-    const messaging = require('@react-native-firebase/messaging').default;
+  const messaging = require('@react-native-firebase/messaging').default;
+  if (typeof messaging === 'function') {
     messaging().setBackgroundMessageHandler(async (remoteMessage) => {
       try {
         const {
           displayIncomingCallNotification,
           displayChatMessageNotification,
+          startPhoneRingtone,
+          stopPhoneRingtone,
         } = require('./src/services/notificationService');
 
         const data = remoteMessage?.data || {};
         if (data.type === 'incoming_call') {
-          const { startPhoneRingtone } = require('./src/services/notificationService');
           await displayIncomingCallNotification({
             conversationId: Number(data.conversationId || 0),
             conversationName: String(data.conversationName || 'Team Call'),
@@ -76,10 +75,8 @@ try {
             callType: data.callType === 'audio' ? 'audio' : 'video',
             isGroup: data.conversationType !== 'Direct',
           });
-          // Also trigger looping ringtone + vibration in background handler for OEM ROMs
           startPhoneRingtone().catch(() => {});
         } else if (data.type === 'call_ended') {
-          const { stopPhoneRingtone } = require('./src/services/notificationService');
           stopPhoneRingtone();
         } else if (data.type === 'chat_message') {
           await displayChatMessageNotification({
@@ -95,7 +92,7 @@ try {
     });
   }
 } catch {
-  // Firebase not configured (no google-services.json) — safely skipped
+  // Firebase native module not linked
 }
 
 registerRootComponent(App);
