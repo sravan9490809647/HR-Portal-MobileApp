@@ -37,10 +37,13 @@ export const CHANNELS = {
   MESSAGES: 'hr_messages_v2',
   INCOMING_CALLS: 'hr_incoming_calls_v2',
   ACTIVE_CALL: 'hr_active_call_v2',
+  BACKGROUND_SYNC: 'hr_background_sync_v1',
 } as const;
 
 const ACTIVE_CALL_NOTIF_ID = 'active_call_foreground_service';
 const INCOMING_CALL_NOTIF_ID = 'incoming_call_ringing';
+const BACKGROUND_SYNC_NOTIF_ID = 'hr_background_sync_service';
+let bgSyncRunning = false;
 
 let initialized = false;
 let ringPulseTimer: ReturnType<typeof setInterval> | null = null;
@@ -113,6 +116,15 @@ export async function initializeNotifications(): Promise<void> {
           description: 'Keeps audio, video, and screen sharing active in background',
           importance: AndroidImportance.LOW,
           vibration: false,
+        });
+
+        await notifee.createChannel({
+          id: CHANNELS.BACKGROUND_SYNC,
+          name: 'Background Calls & Messages',
+          description: 'Quiet service that keeps you reachable for calls and chat messages when the app is in the background',
+          importance: AndroidImportance.MIN,
+          vibration: false,
+          badge: false,
         });
       }
     } catch {
@@ -455,6 +467,35 @@ export async function stopActiveCallForegroundService(): Promise<void> {
   if (!notifee || Platform.OS !== 'android') return;
   try {
     await notifee.cancelNotification(ACTIVE_CALL_NOTIF_ID);
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * NOTE: Removed Notifee `asForegroundService: true` (`FOREGROUND_SERVICE_TYPE_DATA_SYNC`)
+ * because on Android 14/15 (`targetSdk 35`) starting Notifee's ForegroundService on login
+ * throws an uncaught native exception in the service thread and crashes the app on Sign In!
+ *
+ * Background reachability while minimized is maintained safely via SignalR's automatic
+ * reconnect + 12s heartbeat in ChatContext, with HIGH-priority notifications and looping
+ * ringtone via `expo-av` + Notifee regular notifications.
+ */
+export async function startBackgroundSyncService(): Promise<void> {
+  if (bgSyncRunning) return;
+  bgSyncRunning = true;
+  try {
+    await initializeNotifications();
+  } catch {
+    // ignore
+  }
+}
+
+export async function stopBackgroundSyncService(): Promise<void> {
+  bgSyncRunning = false;
+  if (!notifee || Platform.OS !== 'android') return;
+  try {
+    await notifee.cancelNotification(BACKGROUND_SYNC_NOTIF_ID);
   } catch {
     // ignore
   }

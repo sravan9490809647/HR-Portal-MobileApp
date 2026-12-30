@@ -75,6 +75,9 @@ try {
             callType: data.callType === 'audio' ? 'audio' : 'video',
             isGroup: data.conversationType !== 'Direct',
           });
+        } else if (data.type === 'call_ended') {
+          const { cancelIncomingCallNotification } = require('./src/services/notificationService');
+          await cancelIncomingCallNotification();
         } else if (data.type === 'chat_message') {
           await displayChatMessageNotification({
             conversationId: Number(data.conversationId || 0),

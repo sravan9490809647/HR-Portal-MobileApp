@@ -20,6 +20,8 @@ import {
   displayChatMessageNotification,
   initializeNotifications,
   playMessagePing,
+  startBackgroundSyncService,
+  stopBackgroundSyncService,
 } from '../services/notificationService';
 import { useAuth } from './AuthContext';
 
@@ -78,6 +80,36 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const appStateRef = useRef<AppStateStatus>(AppState.currentState);
   const userIdRef = useRef<number>(0);
   const typingTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const notifiedMsgIds = useRef<Set<number>>(new Set());
+
+  const notifyOnce = useCallback(
+    (params: {
+      messageId?: number;
+      conversationId: number;
+      senderName: string;
+      conversationName?: string;
+      body: string;
+    }) => {
+      if (params.messageId && notifiedMsgIds.current.has(params.messageId)) {
+        return;
+      }
+      if (params.messageId) {
+        notifiedMsgIds.current.add(params.messageId);
+        // Keep bounded memory
+        if (notifiedMsgIds.current.size > 200) {
+          const first = notifiedMsgIds.current.values().next().value;
+          if (first !== undefined) notifiedMsgIds.current.delete(first);
+        }
+      }
+      displayChatMessageNotification({
+        conversationId: params.conversationId,
+        senderName: params.senderName,
+        conversationName: params.conversationName,
+        body: params.body,
+      }).catch(() => {});
+    },
+    []
+  );
 
   useEffect(() => {
     activeConvRef.current = activeConversationId;
@@ -109,6 +141,12 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setConversations(list);
       const unread = list.reduce((sum, c) => sum + (c.isMuted ? 0 : c.unreadCount || 0), 0);
       setTotalUnread(unread);
+      // Ensure SignalR is joined to every active conversation (including newly created ones)
+      if (chatSocket.getConnectionState() === 'connected') {
+        list.forEach((c) => {
+          chatSocket.invoke('JoinConversation', c.id);
+        });
+      }
     } catch {
       // ignore
     }
@@ -161,14 +199,24 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setConversations([]);
       setTotalUnread(0);
       setTypingByConv({});
+      stopBackgroundSyncService().catch(() => {});
       chatSocket.disconnect();
       return;
     }
 
     initializeNotifications().catch(() => {});
+    // Keep SignalR alive in background so phone rings & chat notifications fire even when minimized!
+    startBackgroundSyncService().catch(() => {});
     chatSocket.connect();
     refreshConversations();
     loadSettings();
+
+    // Gentle heartbeat: reconnect SignalR if Android briefly drops the socket in background
+    const keepAliveTimer = setInterval(() => {
+      if (chatSocket.getConnectionState() === 'disconnected') {
+        chatSocket.connect();
+      }
+    }, 12000);
 
     const unsubs = [
       chatSocket.on<'disconnected' | 'connecting' | 'connected'>('__state', (st) => {
@@ -187,7 +235,8 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const conv = conversationsRef.current.find((c) => c.id === msg.conversationId);
           if (!conv?.isMuted) {
             if (isAppBackgrounded || !isViewing) {
-              displayChatMessageNotification({
+              notifyOnce({
+                messageId: msg.id,
                 conversationId: msg.conversationId,
                 senderName: msg.senderName,
                 conversationName: conv?.name,
@@ -197,7 +246,7 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     : msg.messageType === 'Poll'
                     ? `📊 Poll: ${msg.content}`
                     : msg.content,
-              }).catch(() => {});
+              });
             } else if (settingsRef.current.soundNotifications) {
               playMessagePing().catch(() => {});
             }
@@ -205,6 +254,24 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }),
       chatSocket.on<any>('ConversationPreviewUpdated', (data) => {
+        const isMine = data.senderUserId === userIdRef.current;
+        const isAppBackgrounded = appStateRef.current !== 'active';
+        const isViewing = activeConvRef.current === data.conversationId && !isAppBackgrounded;
+
+        // Guarantee background notification even if a new conversation's group wasn't joined yet!
+        if (!isMine && (isAppBackgrounded || !isViewing)) {
+          const conv = conversationsRef.current.find((c) => c.id === data.conversationId);
+          if (!conv?.isMuted) {
+            notifyOnce({
+              messageId: data.lastMessageId,
+              conversationId: data.conversationId,
+              senderName: data.lastMessageSenderName || conv?.name || 'New Message',
+              conversationName: conv?.name,
+              body: data.lastMessagePreview || 'Sent a message',
+            });
+          }
+        }
+
         setConversations((prev) => {
           const idx = prev.findIndex((c) => c.id === data.conversationId);
           if (idx === -1) {
@@ -303,11 +370,12 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
     ];
 
     return () => {
+      clearInterval(keepAliveTimer);
       unsubs.forEach((u) => u());
       typingTimers.current.forEach((t) => clearTimeout(t));
       typingTimers.current.clear();
     };
-  }, [isAuthenticated, refreshConversations, refreshUnread, loadSettings]);
+  }, [isAuthenticated, refreshConversations, refreshUnread, loadSettings, notifyOnce]);
 
   return (
     <ChatContext.Provider
