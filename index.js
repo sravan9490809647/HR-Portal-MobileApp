@@ -68,6 +68,7 @@ try {
 
         const data = remoteMessage?.data || {};
         if (data.type === 'incoming_call') {
+          const { startPhoneRingtone } = require('./src/services/notificationService');
           await displayIncomingCallNotification({
             conversationId: Number(data.conversationId || 0),
             conversationName: String(data.conversationName || 'Team Call'),
@@ -75,9 +76,11 @@ try {
             callType: data.callType === 'audio' ? 'audio' : 'video',
             isGroup: data.conversationType !== 'Direct',
           });
+          // Also trigger looping ringtone + vibration in background handler for OEM ROMs
+          startPhoneRingtone().catch(() => {});
         } else if (data.type === 'call_ended') {
-          const { cancelIncomingCallNotification } = require('./src/services/notificationService');
-          await cancelIncomingCallNotification();
+          const { stopPhoneRingtone } = require('./src/services/notificationService');
+          stopPhoneRingtone();
         } else if (data.type === 'chat_message') {
           await displayChatMessageNotification({
             conversationId: Number(data.conversationId || 0),
