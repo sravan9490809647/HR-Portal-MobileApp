@@ -29,6 +29,7 @@ import { chatSocket } from '../services/chatSocket';
 import { ChatMessage } from '../types/chat';
 import { Avatar } from '../components/ui/Avatar';
 import { GradientButton } from '../components/ui/GradientButton';
+import { ChatRoomSkeleton } from '../components/ui/Skeleton';
 import {
   formatFileSize,
   formatTime,
@@ -62,6 +63,7 @@ export const ChatRoomScreen: React.FC = () => {
   const typingUsers = typingByConv[conversationId] || [];
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [loadingMsgs, setLoadingMsgs] = useState(true);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
@@ -92,6 +94,8 @@ export const ChatRoomScreen: React.FC = () => {
       }
     } catch {
       // ignore
+    } finally {
+      setLoadingMsgs(false);
     }
   }, [conversationId, refreshConversations]);
 
@@ -712,6 +716,11 @@ export const ChatRoomScreen: React.FC = () => {
       )}
 
       {/* Messages */}
+      {loadingMsgs ? (
+        <View style={{ flex: 1 }}>
+          <ChatRoomSkeleton />
+        </View>
+      ) : (
       <FlatList
         ref={flatRef}
         data={messages}
@@ -720,6 +729,7 @@ export const ChatRoomScreen: React.FC = () => {
         contentContainerStyle={{ padding: spacing.lg, gap: 10 }}
         onContentSizeChange={() => flatRef.current?.scrollToEnd({ animated: false })}
       />
+      )}
 
       {/* Reply / Edit Context */}
       {(replyTo || editingMsg) && (

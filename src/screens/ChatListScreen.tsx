@@ -24,6 +24,7 @@ import { Avatar } from '../components/ui/Avatar';
 import { StatusPill, toneForStatus } from '../components/ui/StatusPill';
 import { GradientButton } from '../components/ui/GradientButton';
 import { EmptyState } from '../components/ui/EmptyState';
+import { ChatListSkeleton } from '../components/ui/Skeleton';
 import { formatChatTimestamp } from '../utils/formatters';
 import { radius, spacing } from '../theme/theme';
 
@@ -33,6 +34,7 @@ export const ChatListScreen: React.FC = () => {
   const { theme } = useTheme();
   const {
     conversations,
+    isLoadingConversations,
     connectionState,
     settings,
     typingByConv,
@@ -430,6 +432,9 @@ export const ChatListScreen: React.FC = () => {
       </ScrollView>
 
       {/* List */}
+      {isLoadingConversations && conversations.length === 0 ? (
+        <ChatListSkeleton />
+      ) : (
       <FlatList
         data={filtered}
         keyExtractor={(item) => String(item.id)}
@@ -458,6 +463,7 @@ export const ChatListScreen: React.FC = () => {
           />
         }
       />
+      )}
 
       {/* New DM / Group Modal */}
       <Modal

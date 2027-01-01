@@ -22,6 +22,7 @@ import { Avatar } from '../components/ui/Avatar';
 import { GlassCard } from '../components/ui/GlassCard';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { StatusPill } from '../components/ui/StatusPill';
+import { ListCardSkeleton } from '../components/ui/Skeleton';
 import { formatDate, formatFileSize } from '../utils/formatters';
 import { radius, spacing } from '../theme/theme';
 
@@ -35,10 +36,12 @@ export const MoreScreen: React.FC = () => {
     null | 'directory' | 'documents' | 'holidays' | 'announcements'
   >(null);
   const [items, setItems] = useState<any[]>([]);
+  const [loadingSheet, setLoadingSheet] = useState(false);
 
   useEffect(() => {
     if (!sheet) return;
     setItems([]);
+    setLoadingSheet(true);
     const load = async () => {
       try {
         if (sheet === 'directory') setItems(await hrApi.getEmployees());
@@ -47,6 +50,8 @@ export const MoreScreen: React.FC = () => {
         if (sheet === 'announcements') setItems(await hrApi.getAnnouncements());
       } catch {
         setItems([]);
+      } finally {
+        setLoadingSheet(false);
       }
     };
     load();
@@ -234,6 +239,9 @@ export const MoreScreen: React.FC = () => {
             }
             onBack={() => setSheet(null)}
           />
+          {loadingSheet ? (
+            <ListCardSkeleton count={6} />
+          ) : (
           <FlatList
             data={items}
             keyExtractor={(item, idx) => String(item.id ?? idx)}
@@ -298,6 +306,7 @@ export const MoreScreen: React.FC = () => {
               </GlassCard>
             )}
           />
+          )}
         </View>
       </Modal>
     </View>

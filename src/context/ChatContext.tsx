@@ -28,6 +28,7 @@ import { useAuth } from './AuthContext';
 
 interface ChatContextValue {
   conversations: ChatConversation[];
+  isLoadingConversations: boolean;
   totalUnread: number;
   connectionState: 'disconnected' | 'connecting' | 'connected';
   settings: ChatUserSettings;
@@ -52,6 +53,7 @@ const DEFAULT_SETTINGS: ChatUserSettings = {
 
 const ChatContext = createContext<ChatContextValue>({
   conversations: [],
+  isLoadingConversations: true,
   totalUnread: 0,
   connectionState: 'disconnected',
   settings: DEFAULT_SETTINGS,
@@ -67,6 +69,7 @@ const ChatContext = createContext<ChatContextValue>({
 export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated, user } = useAuth();
   const [conversations, setConversations] = useState<ChatConversation[]>([]);
+  const [isLoadingConversations, setIsLoadingConversations] = useState(true);
   const [totalUnread, setTotalUnread] = useState(0);
   const [connectionState, setConnectionState] = useState<
     'disconnected' | 'connecting' | 'connected'
@@ -150,6 +153,8 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     } catch {
       // ignore
+    } finally {
+      setIsLoadingConversations(false);
     }
   }, [isAuthenticated]);
 
@@ -384,6 +389,7 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({ children
     <ChatContext.Provider
       value={{
         conversations,
+        isLoadingConversations,
         totalUnread,
         connectionState,
         settings,

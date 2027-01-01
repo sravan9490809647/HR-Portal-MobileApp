@@ -25,6 +25,7 @@ import {
 import { Avatar } from '../components/ui/Avatar';
 import { GlassCard } from '../components/ui/GlassCard';
 import { StatusPill, toneForStatus } from '../components/ui/StatusPill';
+import { DashboardSkeleton } from '../components/ui/Skeleton';
 import {
   formatShortDate,
   formatTime,
@@ -42,6 +43,7 @@ export const DashboardScreen: React.FC = () => {
   const navigation = useNavigation<any>();
 
   const [refreshing, setRefreshing] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [todayAtt, setTodayAtt] = useState<Attendance | null>(null);
   const [leaveBal, setLeaveBal] = useState<LeaveBalance | null>(null);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
@@ -90,6 +92,8 @@ export const DashboardScreen: React.FC = () => {
       }
     } catch {
       // keep existing UI
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -175,6 +179,10 @@ export const DashboardScreen: React.FC = () => {
       )}
 
       {/* Hero Attendance Pulse Card */}
+      {loading ? (
+        <DashboardSkeleton />
+      ) : (
+      <>
       <LinearGradient
         colors={theme.gradients.hero}
         start={{ x: 0, y: 0 }}
@@ -454,6 +462,8 @@ export const DashboardScreen: React.FC = () => {
             ))}
           </GlassCard>
         </>
+      )}
+      </>
       )}
     </ScrollView>
   );

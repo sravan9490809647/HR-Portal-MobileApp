@@ -23,6 +23,7 @@ import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { GlassCard } from '../components/ui/GlassCard';
 import { StatusPill, toneForStatus } from '../components/ui/StatusPill';
 import { GradientButton } from '../components/ui/GradientButton';
+import { AttendanceLogSkeleton } from '../components/ui/Skeleton';
 import { formatDate, formatTime, formatWorkMinutes } from '../utils/formatters';
 import { radius, spacing } from '../theme/theme';
 
@@ -35,6 +36,7 @@ export const AttendanceScreen: React.FC = () => {
   const [history, setHistory] = useState<Attendance[]>([]);
   const [workMode, setWorkMode] = useState<'Office' | 'WFH' | 'OnDuty'>('Office');
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const [regModal, setRegModal] = useState<Attendance | null>(null);
@@ -58,6 +60,8 @@ export const AttendanceScreen: React.FC = () => {
       setHistory(histRes || []);
     } catch {
       // ignore
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -293,7 +297,9 @@ export const AttendanceScreen: React.FC = () => {
         <Text style={[styles.sectionTitle, { color: theme.text }]}>
           This Month&apos;s Log
         </Text>
-        {history.length === 0 ? (
+        {loading ? (
+          <AttendanceLogSkeleton />
+        ) : history.length === 0 ? (
           <GlassCard>
             <Text style={{ color: theme.textMuted, textAlign: 'center' }}>
               No attendance records for this month yet.

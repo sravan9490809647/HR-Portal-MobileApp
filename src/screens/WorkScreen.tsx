@@ -26,6 +26,7 @@ import { GlassCard } from '../components/ui/GlassCard';
 import { StatusPill, toneForStatus } from '../components/ui/StatusPill';
 import { GradientButton } from '../components/ui/GradientButton';
 import { EmptyState } from '../components/ui/EmptyState';
+import { WorkSkeleton } from '../components/ui/Skeleton';
 import { formatCurrency, formatShortDate } from '../utils/formatters';
 import { radius, spacing } from '../theme/theme';
 
@@ -40,6 +41,7 @@ export const WorkScreen: React.FC = () => {
   );
 
   const [tab, setTab] = useState<WorkTab>('leaves');
+  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const [balance, setBalance] = useState<LeaveBalance | null>(null);
@@ -75,6 +77,7 @@ export const WorkScreen: React.FC = () => {
     if (pl.status === 'fulfilled') setPendingLeaves((pl.value as LeaveRequest[]) || []);
     if (t.status === 'fulfilled') setTasks(t.value || []);
     if (e.status === 'fulfilled') setExpenses(e.value || []);
+    setLoading(false);
   }, [isApprover]);
 
   useEffect(() => {
@@ -217,6 +220,10 @@ export const WorkScreen: React.FC = () => {
           />
         }
       >
+        {loading ? (
+          <WorkSkeleton />
+        ) : (
+        <>
         {tab === 'leaves' && (
           <>
             <View style={styles.balRow}>
@@ -383,6 +390,8 @@ export const WorkScreen: React.FC = () => {
               </GlassCard>
             ))
           ))}
+        </>
+        )}
       </ScrollView>
 
       {/* Apply Leave Modal */}
