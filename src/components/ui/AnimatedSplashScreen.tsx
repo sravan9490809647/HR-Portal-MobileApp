@@ -33,14 +33,16 @@ export const AnimatedSplashScreen: React.FC<AnimatedSplashScreenProps> = ({
   const progress = useRef(new Animated.Value(0)).current;
   const screenOpacity = useRef(new Animated.Value(1)).current;
   const minDoneRef = useRef(false);
+  const readyRef = useRef(readyToExit);
   const exitedRef = useRef(false);
+  readyRef.current = readyToExit;
 
   const tryExit = () => {
-    if (exitedRef.current || !minDoneRef.current || !readyToExit) return;
+    if (exitedRef.current || !minDoneRef.current || !readyRef.current) return;
     exitedRef.current = true;
     Animated.timing(screenOpacity, {
       toValue: 0,
-      duration: 420,
+      duration: 380,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start(() => onFinish());
@@ -117,7 +119,17 @@ export const AnimatedSplashScreen: React.FC<AnimatedSplashScreenProps> = ({
       tryExit();
     });
 
-    return () => ringLoop.stop();
+    // Hard safety cap: splash can NEVER get stuck even if an animation callback is interrupted
+    const safetyTimer = setTimeout(() => {
+      minDoneRef.current = true;
+      readyRef.current = true;
+      tryExit();
+    }, 3200);
+
+    return () => {
+      ringLoop.stop();
+      clearTimeout(safetyTimer);
+    };
   }, []);
 
   useEffect(() => {
