@@ -2,13 +2,15 @@
   "expo": {
     "name": "Collabgenics HR",
     "slug": "hr-portal-mobile",
-    "version": "1.1.1",
+    "version": "1.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": false,
     "scheme": "collabgenicshr",
+    "icon": "./assets/icon.png",
     "splash": {
-      "resizeMode": "contain",
+      "image": "./assets/splash-bg.png",
+      "resizeMode": "cover",
       "backgroundColor": "#060913"
     },
     "assetBundlePatterns": ["**/*"],
@@ -27,6 +29,7 @@
     "android": {
       "package": "com.collabgenics.hrportal",
       "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#060913"
       },
       "permissions": [

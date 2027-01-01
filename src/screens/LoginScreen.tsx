@@ -10,6 +10,7 @@ import {
   ScrollView,
   Modal,
   Alert,
+  Image,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -143,12 +144,18 @@ export const LoginScreen: React.FC = () => {
           {/* Brand Header */}
           <View style={styles.brandBlock}>
             <LinearGradient
-              colors={theme.gradients.aurora}
+              colors={['#29B6F6', '#6366F1', '#8B5CF6']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
-              style={styles.logoBox}
+              style={styles.logoRim}
             >
-              <Ionicons name="sparkles" size={30} color="#FFFFFF" />
+              <View style={styles.logoBox}>
+                <Image
+                  source={require('../../assets/collabgenics-logo.jpg')}
+                  style={{ width: '100%', height: '100%' }}
+                  resizeMode="contain"
+                />
+              </View>
             </LinearGradient>
             <Text style={[styles.brandTitle, { color: theme.text }]}>
               Collabgenics HR
@@ -472,18 +479,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 28,
   },
-  logoBox: {
-    width: 68,
-    height: 68,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
+  logoRim: {
+    padding: 2.5,
+    borderRadius: 24,
     marginBottom: 14,
-    shadowColor: '#6366F1',
+    shadowColor: '#29B6F6',
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.45,
     shadowRadius: 20,
     elevation: 10,
+  },
+  logoBox: {
+    width: 82,
+    height: 82,
+    borderRadius: 21.5,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    padding: 6,
   },
   brandTitle: {
     fontSize: 30,
