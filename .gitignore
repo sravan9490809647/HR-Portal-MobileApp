@@ -35,6 +35,9 @@ yarn-error.*
 
 # Keystores / Firebase secrets (never commit production keys)
 *.jks
+*.keystore
+!android/app/debug.keystore
+keystore.properties
 *.p8
 *.p12
 *.key
