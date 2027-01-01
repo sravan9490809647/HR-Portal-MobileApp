@@ -90,7 +90,7 @@ android {
 
     namespace 'com.collabgenics.hrportal'
     defaultConfig {
-        applicationId 'com.collabgenics.hrportal'
+        applicationId 'collabgenics.in'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 15

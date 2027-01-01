@@ -27,7 +27,7 @@
       }
     },
     "android": {
-      "package": "com.collabgenics.hrportal",
+      "package": "collabgenics.in",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#060913"
