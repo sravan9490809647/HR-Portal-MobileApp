@@ -158,7 +158,7 @@ export const LoginScreen: React.FC = () => {
               </View>
             </LinearGradient>
             <Text style={[styles.brandTitle, { color: theme.text }]}>
-              Collabgenics HR
+              Collabgenics
             </Text>
             <Text style={[styles.brandSub, { color: theme.textMuted }]}>
               Next-gen workplace, live chat & HD calling

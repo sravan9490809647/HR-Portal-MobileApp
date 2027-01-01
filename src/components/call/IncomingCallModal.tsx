@@ -74,7 +74,7 @@ export const IncomingCallModal: React.FC = () => {
           <Text style={styles.subText}>
             {isGroup
               ? `${incomingCall.callerName} is ringing the group...`
-              : 'Collabgenics HR • Ringing...'}
+              : 'Collabgenics • Ringing...'}
           </Text>
         </View>
 

@@ -20,8 +20,8 @@ export interface AppEnvironment {
 
 export const environment: AppEnvironment = {
   production: false,
-  appName: 'Collabgenics HR',
-  version: '1.2.3',
+  appName: 'Collabgenics',
+  version: '1.2.4',
   apiBaseUrl: 'https://hrportalbackend.runasp.net',
   signalRHubPath: '/hubs/chat',
   requestTimeoutMs: 25000,

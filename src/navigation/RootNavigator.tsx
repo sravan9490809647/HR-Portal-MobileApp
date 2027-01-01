@@ -100,7 +100,7 @@ export const RootNavigator: React.FC = () => {
       <View style={[styles.splash, { backgroundColor: theme.bg }]}>
         <ActivityIndicator size="large" color={theme.primary} />
         <Text style={{ color: theme.textMuted, marginTop: 12, fontWeight: '600' }}>
-          Loading Collabgenics HR...
+          Loading Collabgenics...
         </Text>
       </View>
     );

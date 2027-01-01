@@ -93,8 +93,8 @@ android {
         applicationId 'collabgenics.in'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion 36
-        versionCode 16
-        versionName "1.2.3"
+        versionCode 17
+        versionName "1.2.4"
     }
     signingConfigs {
         debug {

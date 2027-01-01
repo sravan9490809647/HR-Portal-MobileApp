@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Collabgenics HR",
+    "name": "Collabgenics",
     "slug": "hr-portal-mobile",
-    "version": "1.2.3",
+    "version": "1.2.4",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": false,
@@ -18,10 +18,10 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.collabgenics.hrportal",
       "infoPlist": {
-        "NSCameraUsageDescription": "Collabgenics HR uses your camera for team video calls and capturing expense receipts.",
-        "NSMicrophoneUsageDescription": "Collabgenics HR uses your microphone for team audio and video calls.",
-        "NSLocationWhenInUseUsageDescription": "Collabgenics HR uses your location to verify office geofence during attendance check-in.",
-        "NSPhotoLibraryUsageDescription": "Collabgenics HR needs photo access to share images in Team Chat and upload documents.",
+        "NSCameraUsageDescription": "Collabgenics uses your camera for team video calls and capturing expense receipts.",
+        "NSMicrophoneUsageDescription": "Collabgenics uses your microphone for team audio and video calls.",
+        "NSLocationWhenInUseUsageDescription": "Collabgenics uses your location to verify office geofence during attendance check-in.",
+        "NSPhotoLibraryUsageDescription": "Collabgenics needs photo access to share images in Team Chat and upload documents.",
         "UIBackgroundModes": ["audio", "voip", "remote-notification", "fetch"],
         "LSApplicationQueriesSchemes": ["tel", "mailto"]
       }
@@ -71,14 +71,14 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow Collabgenics HR to verify your office geofence on attendance check-in."
+          "locationWhenInUsePermission": "Allow Collabgenics to verify your office geofence on attendance check-in."
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow Collabgenics HR to share photos in Team Chat and upload receipts.",
-          "cameraPermission": "Allow Collabgenics HR to capture photos for Team Chat and expense receipts."
+          "photosPermission": "Allow Collabgenics to share photos in Team Chat and upload receipts.",
+          "cameraPermission": "Allow Collabgenics to capture photos for Team Chat and expense receipts."
         }
       ],
       "./plugins/withCallForegroundService"

@@ -68,7 +68,7 @@ export const MoreScreen: React.FC = () => {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.bg, paddingTop: insets.top }]}>
-      <ScreenHeader title="Profile & More" subtitle={user?.companyName || 'Collabgenics HR'} />
+      <ScreenHeader title="Profile & More" subtitle={user?.companyName || 'Collabgenics'} />
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: 110 }}
       >
