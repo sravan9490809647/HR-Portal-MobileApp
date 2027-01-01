@@ -312,39 +312,46 @@ export const ChatListScreen: React.FC = () => {
 
       {/* Active Calls Live Strip */}
       {activeCallsList.length > 0 && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: spacing.lg, gap: 10, paddingBottom: 10 }}
-        >
-          {activeCallsList.map((call) => (
-            <TouchableOpacity
-              key={call.callId}
-              activeOpacity={0.85}
-              onPress={() => joinCall(call.conversationId, call.callType)}
-            >
-              <LinearGradient
-                colors={theme.gradients.emerald}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.liveCallCard}
+        <View style={{ flexShrink: 0, marginBottom: 10 }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ flexGrow: 0 }}
+            contentContainerStyle={{
+              paddingHorizontal: spacing.lg,
+              gap: 10,
+              alignItems: 'center',
+            }}
+          >
+            {activeCallsList.map((call) => (
+              <TouchableOpacity
+                key={call.callId}
+                activeOpacity={0.85}
+                onPress={() => joinCall(call.conversationId, call.callType)}
               >
-                <Ionicons
-                  name={call.callType === 'video' ? 'videocam' : 'call'}
-                  size={16}
-                  color="#FFFFFF"
-                />
-                <Text style={styles.liveCallName} numberOfLines={1}>
-                  {call.conversationName}
-                </Text>
-                <View style={styles.liveCountPill}>
-                  <Text style={styles.liveCountText}>{call.participantCount}</Text>
-                </View>
-                <Text style={styles.liveJoinText}>JOIN</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+                <LinearGradient
+                  colors={theme.gradients.emerald}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.liveCallCard}
+                >
+                  <Ionicons
+                    name={call.callType === 'video' ? 'videocam' : 'call'}
+                    size={16}
+                    color="#FFFFFF"
+                  />
+                  <Text style={styles.liveCallName} numberOfLines={1}>
+                    {call.conversationName}
+                  </Text>
+                  <View style={styles.liveCountPill}>
+                    <Text style={styles.liveCountText}>{call.participantCount}</Text>
+                  </View>
+                  <Text style={styles.liveJoinText}>JOIN</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
       )}
 
       {/* Search */}
@@ -370,72 +377,76 @@ export const ChatListScreen: React.FC = () => {
       </View>
 
       {/* Filter Chips + Sync */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingHorizontal: spacing.lg,
-          gap: 8,
-          paddingBottom: 10,
-        }}
-      >
-        {(['All', 'Direct', 'Group', 'Department', 'Project'] as FilterType[]).map(
-          (f) => {
-            const active = filter === f;
-            return (
-              <TouchableOpacity
-                key={f}
-                onPress={() => setFilter(f)}
-                style={[
-                  styles.filterChip,
-                  {
-                    backgroundColor: active ? theme.primary : theme.surface,
-                    borderColor: active ? theme.primary : theme.border,
-                  },
-                ]}
-              >
-                <Text
-                  style={{
-                    color: active ? '#FFFFFF' : theme.textSecondary,
-                    fontSize: 12,
-                    fontWeight: '700',
-                  }}
+      <View style={{ flexShrink: 0, marginBottom: 10 }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ flexGrow: 0 }}
+          contentContainerStyle={{
+            paddingHorizontal: spacing.lg,
+            gap: 8,
+            alignItems: 'center',
+          }}
+        >
+          {(['All', 'Direct', 'Group', 'Department', 'Project'] as FilterType[]).map(
+            (f) => {
+              const active = filter === f;
+              return (
+                <TouchableOpacity
+                  key={f}
+                  onPress={() => setFilter(f)}
+                  style={[
+                    styles.filterChip,
+                    {
+                      backgroundColor: active ? theme.primary : theme.surface,
+                      borderColor: active ? theme.primary : theme.border,
+                    },
+                  ]}
                 >
-                  {f}
-                </Text>
-              </TouchableOpacity>
-            );
-          }
-        )}
-        <TouchableOpacity
-          onPress={() => handleSync('dept')}
-          style={[
-            styles.filterChip,
-            { backgroundColor: theme.infoSoft, borderColor: 'transparent' },
-          ]}
-        >
-          <Text style={{ color: theme.info, fontSize: 12, fontWeight: '700' }}>
-            ↻ Sync Depts
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => handleSync('project')}
-          style={[
-            styles.filterChip,
-            { backgroundColor: theme.successSoft, borderColor: 'transparent' },
-          ]}
-        >
-          <Text style={{ color: theme.success, fontSize: 12, fontWeight: '700' }}>
-            ↻ Sync Projects
-          </Text>
-        </TouchableOpacity>
-      </ScrollView>
+                  <Text
+                    style={{
+                      color: active ? '#FFFFFF' : theme.textSecondary,
+                      fontSize: 12,
+                      fontWeight: '700',
+                    }}
+                  >
+                    {f}
+                  </Text>
+                </TouchableOpacity>
+              );
+            }
+          )}
+          <TouchableOpacity
+            onPress={() => handleSync('dept')}
+            style={[
+              styles.filterChip,
+              { backgroundColor: theme.infoSoft, borderColor: 'transparent' },
+            ]}
+          >
+            <Text style={{ color: theme.info, fontSize: 12, fontWeight: '700' }}>
+              ↻ Sync Depts
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => handleSync('project')}
+            style={[
+              styles.filterChip,
+              { backgroundColor: theme.successSoft, borderColor: 'transparent' },
+            ]}
+          >
+            <Text style={{ color: theme.success, fontSize: 12, fontWeight: '700' }}>
+              ↻ Sync Projects
+            </Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </View>
 
       {/* List */}
       {isLoadingConversations && conversations.length === 0 ? (
         <ChatListSkeleton />
       ) : (
       <FlatList
+        style={{ flex: 1 }}
         data={filtered}
         keyExtractor={(item) => String(item.id)}
         renderItem={renderConversation}
@@ -628,11 +639,11 @@ const styles = StyleSheet.create({
   liveCallCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 9,
+    height: 40,
     paddingHorizontal: 14,
     borderRadius: radius.pill,
     gap: 8,
-    maxWidth: 260,
+    maxWidth: 280,
   },
   liveCallName: { color: '#FFFFFF', fontWeight: '700', fontSize: 13, maxWidth: 120 },
   liveCountPill: {
@@ -656,8 +667,10 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, fontSize: 14.5 },
   filterChip: {
-    paddingHorizontal: 13,
-    paddingVertical: 7,
+    height: 34,
+    paddingHorizontal: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
     borderRadius: radius.pill,
     borderWidth: 1,
   },

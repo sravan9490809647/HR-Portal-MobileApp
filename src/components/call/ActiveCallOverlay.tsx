@@ -632,14 +632,14 @@ const styles = StyleSheet.create({
   pipPill: {
     position: 'absolute',
     alignSelf: 'center',
-    zIndex: 999,
+    zIndex: 9999,
     borderRadius: 999,
     overflow: 'hidden',
-    elevation: 12,
+    elevation: 20,
     shadowColor: '#10B981',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.45,
-    shadowRadius: 12,
+    shadowOpacity: 0.55,
+    shadowRadius: 14,
   },
   pipGrad: {
     flexDirection: 'row',
